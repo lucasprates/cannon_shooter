@@ -188,8 +188,16 @@ function withWorldTransform(draw) {
   context.save();
   context.translate(offsetX, offsetY);
   context.scale(scale, scale);
+  context.beginPath();
+  context.rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  context.clip();
   draw();
   context.restore();
+}
+
+function clearCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  context.clearRect(0, 0, rect.width, rect.height);
 }
 
 function drawBackground() {
@@ -285,15 +293,15 @@ function drawAimGuide(cannon) {
     age: 0
   };
 
-  for (let index = 0; index < 18; index += 1) {
-    sample = stepProjectile(sample, 0.08);
+  for (let index = 0; index < 8; index += 1) {
+    sample = stepProjectile(sample, 0.07);
     points.push(sample);
   }
 
   context.save();
   context.strokeStyle = cannon.color;
   context.globalAlpha = 0.64;
-  context.setLineDash([10, 10]);
+  context.setLineDash([8, 8]);
   context.lineWidth = 3;
   context.beginPath();
   context.moveTo(muzzle.x, muzzle.y);
@@ -312,50 +320,100 @@ function drawCannon(cannon, isActive) {
     y: cannon.y - 24
   };
   const muzzle = getMuzzlePosition(cannon);
+  const barrelAngle = Math.atan2(muzzle.y - pivot.y, muzzle.x - pivot.x);
+  const barrelLength = Math.hypot(muzzle.x - pivot.x, muzzle.y - pivot.y);
 
   if (isActive && state.phase !== "ended") {
     drawAimGuide(cannon);
   }
 
   context.save();
+
+  context.fillStyle = "rgba(22, 20, 18, 0.24)";
+  context.beginPath();
+  context.ellipse(cannon.x, cannon.y + 2, 44, 9, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#261d1a";
+  context.lineWidth = 7;
   context.lineCap = "round";
-  context.strokeStyle = "#202427";
-  context.lineWidth = 18;
   context.beginPath();
-  context.moveTo(pivot.x, pivot.y);
-  context.lineTo(muzzle.x, muzzle.y);
+  context.moveTo(cannon.x - 34, cannon.y - 10);
+  context.lineTo(cannon.x + 34, cannon.y - 10);
   context.stroke();
 
-  context.strokeStyle = cannon.color;
-  context.lineWidth = 12;
+  context.fillStyle = "#241f1f";
   context.beginPath();
-  context.moveTo(pivot.x, pivot.y);
-  context.lineTo(muzzle.x, muzzle.y);
+  context.arc(cannon.x - 24, cannon.y - 9, 16, 0, Math.PI * 2);
+  context.arc(cannon.x + 24, cannon.y - 9, 16, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#111";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(cannon.x - 24, cannon.y - 9, 16, 0, Math.PI * 2);
+  context.arc(cannon.x + 24, cannon.y - 9, 16, 0, Math.PI * 2);
   context.stroke();
 
-  context.fillStyle = "#25292c";
+  context.fillStyle = "#6a4a32";
   context.beginPath();
-  context.arc(cannon.x - 19, cannon.y - 8, 14, 0, Math.PI * 2);
-  context.arc(cannon.x + 19, cannon.y - 8, 14, 0, Math.PI * 2);
+  context.arc(cannon.x - 24, cannon.y - 9, 7, 0, Math.PI * 2);
+  context.arc(cannon.x + 24, cannon.y - 9, 7, 0, Math.PI * 2);
   context.fill();
 
   context.fillStyle = cannon.color;
   context.beginPath();
-  context.roundRect(cannon.x - 34, cannon.y - 34, 68, 28, 8);
+  context.roundRect(cannon.x - 38, cannon.y - 35, 76, 25, 10);
   context.fill();
 
-  context.fillStyle = "rgba(255, 255, 255, 0.2)";
+  context.fillStyle = "rgba(255, 255, 255, 0.22)";
   context.beginPath();
-  context.roundRect(cannon.x - 25, cannon.y - 30, 50, 6, 4);
+  context.roundRect(cannon.x - 27, cannon.y - 31, 54, 6, 4);
   context.fill();
 
-  if (isActive && state.phase !== "ended") {
-    context.strokeStyle = "#fff1bd";
-    context.lineWidth = 3;
-    context.beginPath();
-    context.arc(cannon.x, cannon.y - 22, 47, 0, Math.PI * 2);
-    context.stroke();
-  }
+  context.fillStyle = "rgba(0, 0, 0, 0.16)";
+  context.beginPath();
+  context.roundRect(cannon.x - 36, cannon.y - 21, 72, 9, 5);
+  context.fill();
+
+  context.translate(pivot.x, pivot.y);
+  context.rotate(barrelAngle);
+
+  const barrelGradient = context.createLinearGradient(0, -16, 0, 16);
+  barrelGradient.addColorStop(0, "#4c5961");
+  barrelGradient.addColorStop(0.45, "#252b30");
+  barrelGradient.addColorStop(1, "#111416");
+
+  context.fillStyle = barrelGradient;
+  context.strokeStyle = "#0f1214";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(-12, -13);
+  context.quadraticCurveTo(barrelLength * 0.55, -17, barrelLength + 9, -12);
+  context.lineTo(barrelLength + 9, 12);
+  context.quadraticCurveTo(barrelLength * 0.55, 17, -12, 13);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#14181b";
+  context.beginPath();
+  context.ellipse(barrelLength + 10, 0, 8, 14, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#63717a";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.ellipse(barrelLength + 7, 0, 9, 15, 0, 0, Math.PI * 2);
+  context.stroke();
+
+  context.strokeStyle = "rgba(255, 255, 255, 0.22)";
+  context.lineWidth = 3;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(-2, -8);
+  context.quadraticCurveTo(barrelLength * 0.45, -11, barrelLength - 3, -7);
+  context.stroke();
 
   context.restore();
 }
@@ -436,6 +494,8 @@ function drawWinnerBanner() {
 }
 
 function draw(deltaSeconds) {
+  clearCanvas();
+
   withWorldTransform(() => {
     drawBackground();
     drawTerrain();
@@ -520,4 +580,3 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 updateHud();
 requestAnimationFrame(animationLoop);
-

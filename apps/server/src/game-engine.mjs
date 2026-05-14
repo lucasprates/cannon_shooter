@@ -173,14 +173,20 @@ export function projectileHitsTerrain(projectile, terrain) {
   return projectile.y + PROJECTILE_RADIUS >= getTerrainHeightAt(terrain, projectile.x);
 }
 
-export function projectileIsOutOfBounds(projectile, width = WORLD_WIDTH, height = WORLD_HEIGHT) {
-  const margin = 80;
+export function projectileIsOutOfBounds(
+  projectile,
+  width = WORLD_WIDTH,
+  height = WORLD_HEIGHT,
+  radius = PROJECTILE_RADIUS
+) {
+  const horizontalMargin = radius;
+  const lowerMargin = radius;
 
   return (
-    projectile.x < -margin ||
-    projectile.x > width + margin ||
+    projectile.x < -horizontalMargin ||
+    projectile.x > width + horizontalMargin ||
     projectile.y < -height ||
-    projectile.y > height + margin
+    projectile.y > height + lowerMargin
   );
 }
 
@@ -192,4 +198,3 @@ export function projectileHitsCannon(projectile, cannon) {
 
   return Math.hypot(dx, dy) <= hitDistance;
 }
-

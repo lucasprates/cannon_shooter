@@ -84,6 +84,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Cannon Shooter v0.1 running at http://${host}:${port}`);
+  console.log(`Cannon Shooter v0.2 running at http://${host}:${port}`);
 });
-

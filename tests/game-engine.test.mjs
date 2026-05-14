@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   MAX_ANGLE,
   MIN_ANGLE,
+  PROJECTILE_RADIUS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   clamp,
@@ -13,6 +14,7 @@ import {
   getTerrainHeightAt,
   projectileHitsCannon,
   projectileHitsTerrain,
+  projectileIsOutOfBounds,
   stepProjectile
 } from "../apps/server/src/game-engine.mjs";
 
@@ -79,6 +81,28 @@ test("terrain and cannon collision helpers detect hits", () => {
   assert.equal(projectileHitsCannon({ x: cannon.x, y: cannon.y - 24 }, cannon), true);
 });
 
+test("projectile leaves play once it fully crosses horizontal world bounds", () => {
+  const insideLeft = { x: -PROJECTILE_RADIUS, y: WORLD_HEIGHT / 2 };
+  const outsideLeft = { x: -PROJECTILE_RADIUS - 0.01, y: WORLD_HEIGHT / 2 };
+  const insideRight = { x: WORLD_WIDTH + PROJECTILE_RADIUS, y: WORLD_HEIGHT / 2 };
+  const outsideRight = { x: WORLD_WIDTH + PROJECTILE_RADIUS + 0.01, y: WORLD_HEIGHT / 2 };
+
+  assert.equal(projectileIsOutOfBounds(insideLeft), false);
+  assert.equal(projectileIsOutOfBounds(outsideLeft), true);
+  assert.equal(projectileIsOutOfBounds(insideRight), false);
+  assert.equal(projectileIsOutOfBounds(outsideRight), true);
+});
+
+test("projectile bounds allow high arcs but stop below the world", () => {
+  const highArc = { x: WORLD_WIDTH / 2, y: -WORLD_HEIGHT + 1 };
+  const tooHighToRecover = { x: WORLD_WIDTH / 2, y: -WORLD_HEIGHT - 0.01 };
+  const belowWorld = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT + PROJECTILE_RADIUS + 0.01 };
+
+  assert.equal(projectileIsOutOfBounds(highArc), false);
+  assert.equal(projectileIsOutOfBounds(tooHighToRecover), true);
+  assert.equal(projectileIsOutOfBounds(belowWorld), true);
+});
+
 test("seeded random creates repeatable sequences", () => {
   const first = createSeededRandom(42);
   const second = createSeededRandom(42);
@@ -86,4 +110,3 @@ test("seeded random creates repeatable sequences", () => {
   assert.equal(first(), second());
   assert.equal(first(), second());
 });
-
