@@ -3,6 +3,7 @@ export const WORLD_HEIGHT = 620;
 export const GRAVITY = 560;
 export const MIN_ANGLE = 8;
 export const MAX_ANGLE = 78;
+export const TURN_START_MIN_ANGLE_CHANGE = 12;
 export const MIN_POWER = 180;
 export const MAX_POWER = 780;
 export const CANNON_RADIUS = 28;
@@ -122,10 +123,28 @@ export function selectStartingPlayer(random = Math.random) {
   return random() < 0.5 ? 0 : 1;
 }
 
+export function selectTurnStartAngle(previousAngle = null, random = Math.random) {
+  const angleRange = MAX_ANGLE - MIN_ANGLE;
+
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const angle = Math.round(MIN_ANGLE + random() * angleRange);
+
+    if (previousAngle === null || Math.abs(angle - previousAngle) >= TURN_START_MIN_ANGLE_CHANGE) {
+      return clamp(angle, MIN_ANGLE, MAX_ANGLE);
+    }
+  }
+
+  const fallbackDirection = previousAngle > (MIN_ANGLE + MAX_ANGLE) / 2 ? -1 : 1;
+  return clamp(previousAngle + fallbackDirection * TURN_START_MIN_ANGLE_CHANGE, MIN_ANGLE, MAX_ANGLE);
+}
+
 export function createInitialGame(seed = Date.now(), width = WORLD_WIDTH, height = WORLD_HEIGHT) {
   const random = createSeededRandom(seed);
   const terrain = createTerrain(width, height, random);
-  const cannons = placeCannons(terrain);
+  const cannons = placeCannons(terrain).map((cannon) => ({
+    ...cannon,
+    angle: selectTurnStartAngle(cannon.angle, random)
+  }));
 
   return {
     seed,

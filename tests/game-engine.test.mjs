@@ -5,6 +5,7 @@ import {
   MAX_HEALTH,
   MIN_ANGLE,
   PROJECTILE_RADIUS,
+  TURN_START_MIN_ANGLE_CHANGE,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   applyCannonDamage,
@@ -20,6 +21,7 @@ import {
   projectileHitsTerrain,
   projectileIsOutOfBounds,
   selectStartingPlayer,
+  selectTurnStartAngle,
   stepProjectile
 } from "../apps/server/src/game-engine.mjs";
 
@@ -62,6 +64,30 @@ test("starting player selection can choose either player", () => {
   assert.equal(selectStartingPlayer(() => 0.499), 0);
   assert.equal(selectStartingPlayer(() => 0.5), 1);
   assert.equal(selectStartingPlayer(() => 0.999), 1);
+});
+
+test("initial cannon angles are seeded and avoid the default easy angle", () => {
+  const game = createInitialGame(919);
+
+  for (const cannon of game.cannons) {
+    assert.ok(cannon.angle >= MIN_ANGLE && cannon.angle <= MAX_ANGLE);
+    assert.ok(Math.abs(cannon.angle - 38) >= TURN_START_MIN_ANGLE_CHANGE);
+  }
+});
+
+test("turn start angle helper avoids the previous angle by a meaningful gap", () => {
+  const previousAngle = 38;
+  const angle = selectTurnStartAngle(previousAngle, () => 0.43);
+
+  assert.ok(angle >= MIN_ANGLE && angle <= MAX_ANGLE);
+  assert.ok(Math.abs(angle - previousAngle) >= TURN_START_MIN_ANGLE_CHANGE);
+});
+
+test("turn start angle helper has a deterministic fallback when random values stay too close", () => {
+  const previousAngle = 72;
+  const angle = selectTurnStartAngle(previousAngle, () => (previousAngle - MIN_ANGLE) / (MAX_ANGLE - MIN_ANGLE));
+
+  assert.equal(angle, previousAngle - TURN_START_MIN_ANGLE_CHANGE);
 });
 
 test("shot velocity points toward the opponent side", () => {

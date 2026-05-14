@@ -16,6 +16,7 @@ import {
   projectileHitsCannon,
   projectileHitsTerrain,
   projectileIsOutOfBounds,
+  selectTurnStartAngle,
   stepProjectile
 } from "/game-engine.mjs";
 
@@ -132,6 +133,7 @@ function finishTurn() {
   }
 
   state.activePlayerIndex = state.activePlayerIndex === 0 ? 1 : 0;
+  getActiveCannon().angle = selectTurnStartAngle(getActiveCannon().angle);
   state.phase = "aiming";
   state.currentPower = 0;
   state.chargeTime = 0;
