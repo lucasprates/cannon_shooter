@@ -2,19 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_ANGLE,
+  MAX_HEALTH,
   MIN_ANGLE,
   PROJECTILE_RADIUS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
+  applyCannonDamage,
   clamp,
   computeShotVelocity,
   createInitialGame,
   createSeededRandom,
+  getOpponentIndex,
   getMuzzlePosition,
   getTerrainHeightAt,
+  getWinnerIndex,
   projectileHitsCannon,
   projectileHitsTerrain,
   projectileIsOutOfBounds,
+  selectStartingPlayer,
   stepProjectile
 } from "../apps/server/src/game-engine.mjs";
 
@@ -30,6 +35,7 @@ test("seeded games create stable terrain and cannon positions", () => {
 
   assert.deepEqual(first.terrain.points, second.terrain.points);
   assert.deepEqual(first.cannons, second.cannons);
+  assert.equal(first.startingPlayerIndex, second.startingPlayerIndex);
 });
 
 test("terrain is generated within world bounds", () => {
@@ -46,7 +52,16 @@ test("cannons are placed on the terrain surface", () => {
 
   for (const cannon of game.cannons) {
     assert.equal(cannon.y, getTerrainHeightAt(game.terrain, cannon.x));
+    assert.equal(cannon.maxHealth, MAX_HEALTH);
+    assert.equal(cannon.health, MAX_HEALTH);
   }
+});
+
+test("starting player selection can choose either player", () => {
+  assert.equal(selectStartingPlayer(() => 0), 0);
+  assert.equal(selectStartingPlayer(() => 0.499), 0);
+  assert.equal(selectStartingPlayer(() => 0.5), 1);
+  assert.equal(selectStartingPlayer(() => 0.999), 1);
 });
 
 test("shot velocity points toward the opponent side", () => {
@@ -79,6 +94,32 @@ test("terrain and cannon collision helpers detect hits", () => {
   assert.ok(muzzle.y < terrainY);
   assert.equal(projectileHitsTerrain({ x: cannon.x, y: terrainY + 2 }, game.terrain), true);
   assert.equal(projectileHitsCannon({ x: cannon.x, y: cannon.y - 24 }, cannon), true);
+});
+
+test("damage helper removes health without mutating original cannons", () => {
+  const game = createInitialGame(88);
+  const damaged = applyCannonDamage(game.cannons, 1);
+
+  assert.equal(game.cannons[1].health, MAX_HEALTH);
+  assert.equal(damaged[0].health, MAX_HEALTH);
+  assert.equal(damaged[1].health, MAX_HEALTH - 1);
+});
+
+test("damage helper clamps health and winner helper waits until one cannon falls", () => {
+  const game = createInitialGame(89);
+  let cannons = applyCannonDamage(game.cannons, 1);
+
+  assert.equal(getWinnerIndex(cannons), null);
+
+  cannons = applyCannonDamage(cannons, 1, MAX_HEALTH);
+
+  assert.equal(cannons[1].health, 0);
+  assert.equal(getWinnerIndex(cannons), 0);
+});
+
+test("opponent index alternates between the two local players", () => {
+  assert.equal(getOpponentIndex(0), 1);
+  assert.equal(getOpponentIndex(1), 0);
 });
 
 test("projectile leaves play once it fully crosses horizontal world bounds", () => {

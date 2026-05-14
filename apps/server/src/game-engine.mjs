@@ -7,6 +7,8 @@ export const MIN_POWER = 180;
 export const MAX_POWER = 780;
 export const CANNON_RADIUS = 28;
 export const PROJECTILE_RADIUS = 7;
+export const MAX_HEALTH = 3;
+export const HIT_DAMAGE = 1;
 
 export function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -98,7 +100,9 @@ export function placeCannons(terrain) {
       x: leftX,
       y: getTerrainHeightAt(terrain, leftX),
       angle: 38,
-      color: "#cf4e36"
+      color: "#cf4e36",
+      maxHealth: MAX_HEALTH,
+      health: MAX_HEALTH
     },
     {
       id: "player-two",
@@ -107,22 +111,59 @@ export function placeCannons(terrain) {
       x: rightX,
       y: getTerrainHeightAt(terrain, rightX),
       angle: 38,
-      color: "#2a6fbb"
+      color: "#2a6fbb",
+      maxHealth: MAX_HEALTH,
+      health: MAX_HEALTH
     }
   ];
+}
+
+export function selectStartingPlayer(random = Math.random) {
+  return random() < 0.5 ? 0 : 1;
 }
 
 export function createInitialGame(seed = Date.now(), width = WORLD_WIDTH, height = WORLD_HEIGHT) {
   const random = createSeededRandom(seed);
   const terrain = createTerrain(width, height, random);
+  const cannons = placeCannons(terrain);
 
   return {
     seed,
     width,
     height,
     terrain,
-    cannons: placeCannons(terrain)
+    cannons,
+    startingPlayerIndex: selectStartingPlayer(random)
   };
+}
+
+export function getOpponentIndex(playerIndex, playerCount = 2) {
+  return (playerIndex + 1) % playerCount;
+}
+
+export function applyCannonDamage(cannons, targetIndex, damage = HIT_DAMAGE) {
+  return cannons.map((cannon, index) => {
+    if (index !== targetIndex) {
+      return cannon;
+    }
+
+    const maxHealth = cannon.maxHealth ?? MAX_HEALTH;
+    const currentHealth = cannon.health ?? maxHealth;
+
+    return {
+      ...cannon,
+      maxHealth,
+      health: clamp(currentHealth - damage, 0, maxHealth)
+    };
+  });
+}
+
+export function getWinnerIndex(cannons) {
+  const aliveIndexes = cannons
+    .map((cannon, index) => ((cannon.health ?? cannon.maxHealth ?? MAX_HEALTH) > 0 ? index : null))
+    .filter((index) => index !== null);
+
+  return aliveIndexes.length === 1 ? aliveIndexes[0] : null;
 }
 
 export function getCannonPivot(cannon) {

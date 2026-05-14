@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cannon Shooter v0.2</title>
+    <title>Cannon Shooter v0.3</title>
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
@@ -14,6 +14,19 @@
         <div class="hud-block turn-block">
           <strong id="turnLabel">Player 1</strong>
           <span id="stateLabel">Turn</span>
+        </div>
+
+        <div class="hud-block health-block" aria-label="Player health">
+          <div class="health-row">
+            <strong>P1</strong>
+            <span id="playerOneHealthText">3/3</span>
+            <div id="playerOneHealth" class="health-pips" aria-label="Player 1 health"></div>
+          </div>
+          <div class="health-row">
+            <strong>P2</strong>
+            <span id="playerTwoHealthText">3/3</span>
+            <div id="playerTwoHealth" class="health-pips" aria-label="Player 2 health"></div>
+          </div>
         </div>
 
         <div class="hud-block readout-block">

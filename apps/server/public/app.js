@@ -6,9 +6,12 @@ import {
   PROJECTILE_RADIUS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
+  applyCannonDamage,
   clamp,
   computeShotVelocity,
   createInitialGame,
+  getOpponentIndex,
+  getWinnerIndex,
   getMuzzlePosition,
   projectileHitsCannon,
   projectileHitsTerrain,
@@ -23,11 +26,17 @@ const stateLabel = document.querySelector("#stateLabel");
 const angleLabel = document.querySelector("#angleLabel");
 const powerLabel = document.querySelector("#powerLabel");
 const powerFill = document.querySelector("#powerFill");
+const playerOneHealth = document.querySelector("#playerOneHealth");
+const playerTwoHealth = document.querySelector("#playerTwoHealth");
+const playerOneHealthText = document.querySelector("#playerOneHealthText");
+const playerTwoHealthText = document.querySelector("#playerTwoHealthText");
 const newMapButton = document.querySelector("#newMapButton");
 
+const initialGame = createInitialGame();
+
 const state = {
-  game: createInitialGame(),
-  activePlayerIndex: 0,
+  game: initialGame,
+  activePlayerIndex: initialGame.startingPlayerIndex,
   phase: "aiming",
   chargeTime: 0,
   currentPower: 0,
@@ -52,8 +61,10 @@ function createScenery() {
 }
 
 function startNewGame() {
-  state.game = createInitialGame(Date.now());
-  state.activePlayerIndex = 0;
+  const game = createInitialGame(Date.now());
+
+  state.game = game;
+  state.activePlayerIndex = game.startingPlayerIndex;
   state.phase = "aiming";
   state.chargeTime = 0;
   state.currentPower = 0;
@@ -69,7 +80,7 @@ function getActiveCannon() {
 }
 
 function getOpponentCannon() {
-  const opponentIndex = state.activePlayerIndex === 0 ? 1 : 0;
+  const opponentIndex = getOpponentIndex(state.activePlayerIndex, state.game.cannons.length);
   return state.game.cannons[opponentIndex];
 }
 
@@ -147,14 +158,24 @@ function updateProjectile(deltaSeconds) {
   state.projectile = stepProjectile(state.projectile, deltaSeconds);
   state.projectile.trail = [...state.projectile.trail.slice(-34), { x: state.projectile.x, y: state.projectile.y }];
 
+  const opponentIndex = getOpponentIndex(state.activePlayerIndex, state.game.cannons.length);
   const opponent = getOpponentCannon();
 
   if (state.projectile.age > 0.12 && projectileHitsCannon(state.projectile, opponent)) {
-    state.winnerIndex = state.activePlayerIndex;
-    state.phase = "ended";
     state.impact = { x: opponent.x, y: opponent.y - 24, timer: 0.7 };
+    state.game.cannons = applyCannonDamage(state.game.cannons, opponentIndex);
     state.projectile = null;
-    updateHud();
+
+    const winnerIndex = getWinnerIndex(state.game.cannons);
+
+    if (winnerIndex !== null) {
+      state.winnerIndex = winnerIndex;
+      state.phase = "ended";
+      updateHud();
+      return;
+    }
+
+    finishTurn();
     return;
   }
 
@@ -418,6 +439,33 @@ function drawCannon(cannon, isActive) {
   context.restore();
 }
 
+function drawCannonHealth(cannon) {
+  const maxHealth = cannon.maxHealth || 1;
+  const healthRatio = clamp(cannon.health / maxHealth, 0, 1);
+  const barWidth = 58;
+  const barHeight = 8;
+  const x = cannon.x - barWidth / 2;
+  const y = cannon.y - 70;
+
+  context.save();
+  context.fillStyle = "rgba(19, 22, 24, 0.7)";
+  context.beginPath();
+  context.roundRect(x, y, barWidth, barHeight, 4);
+  context.fill();
+
+  if (healthRatio > 0) {
+    context.fillStyle = cannon.health <= 1 ? "#f1b84b" : cannon.color;
+    context.beginPath();
+    context.roundRect(x, y, barWidth * healthRatio, barHeight, 4);
+    context.fill();
+  }
+
+  context.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  context.lineWidth = 1.5;
+  context.strokeRect(x, y, barWidth, barHeight);
+  context.restore();
+}
+
 function drawProjectile() {
   if (!state.projectile) {
     return;
@@ -504,21 +552,41 @@ function draw(deltaSeconds) {
       drawCannon(state.game.cannons[index], index === state.activePlayerIndex);
     }
 
+    for (const cannon of state.game.cannons) {
+      drawCannonHealth(cannon);
+    }
+
     drawProjectile();
     drawImpact(deltaSeconds);
     drawWinnerBanner();
   });
 }
 
+function updateHealthReadout(container, label, cannon, textElement) {
+  container.replaceChildren();
+  container.setAttribute("aria-label", `${label} health ${cannon.health} of ${cannon.maxHealth}`);
+  textElement.textContent = `${cannon.health}/${cannon.maxHealth}`;
+
+  for (let index = 0; index < cannon.maxHealth; index += 1) {
+    const pip = document.createElement("span");
+    pip.className = index < cannon.health ? "health-pip" : "health-pip empty";
+    pip.setAttribute("aria-hidden", "true");
+    container.append(pip);
+  }
+}
+
 function updateHud() {
   const active = getActiveCannon();
   const displayedPower = state.phase === "charging" ? state.currentPower : 0;
+  const [playerOne, playerTwo] = state.game.cannons;
 
   turnLabel.textContent = state.winnerIndex === null ? active.label : state.game.cannons[state.winnerIndex].label;
   stateLabel.textContent = state.winnerIndex === null ? labelForPhase(state.phase) : "Winner";
   angleLabel.textContent = Math.round(active.angle);
   powerLabel.textContent = Math.round((displayedPower / MAX_POWER) * 100);
   powerFill.style.width = `${clamp((displayedPower / MAX_POWER) * 100, 0, 100)}%`;
+  updateHealthReadout(playerOneHealth, "Player 1", playerOne, playerOneHealthText);
+  updateHealthReadout(playerTwoHealth, "Player 2", playerTwo, playerTwoHealthText);
 }
 
 function labelForPhase(phase) {
