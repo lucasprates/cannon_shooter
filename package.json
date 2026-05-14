@@ -1,0 +1,16 @@
+{
+  "name": "cannon-shooter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A pure web 2D turn-based cannon shooter.",
+  "scripts": {
+    "dev": "node apps/server/src/server.mjs",
+    "start": "node apps/server/src/server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
+

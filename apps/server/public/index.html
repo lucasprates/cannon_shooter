@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cannon Shooter v0.1</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game" aria-label="Cannon Shooter battlefield"></canvas>
+
+      <section class="hud" aria-live="polite">
+        <div class="hud-block turn-block">
+          <strong id="turnLabel">Player 1</strong>
+          <span id="stateLabel">Turn</span>
+        </div>
+
+        <div class="hud-block readout-block">
+          <span>Angle <strong id="angleLabel">38</strong></span>
+          <span>Power <strong id="powerLabel">0</strong></span>
+        </div>
+
+        <div class="hud-block meter-block" aria-label="Shot power">
+          <div class="meter-track">
+            <div id="powerFill" class="meter-fill"></div>
+            <div class="meter-target"></div>
+          </div>
+        </div>
+
+        <button id="newMapButton" type="button">New Map</button>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
+
